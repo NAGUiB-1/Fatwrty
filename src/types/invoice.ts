@@ -15,12 +15,18 @@ export interface InvoiceItem {
   priceBeforeDiscount?: number;
   /** Absolute discount for one displayed unit. */
   discountAmount?: number;
+  /** Discount per single unit (when different from line discount). */
+  discountPerUnit?: number;
   /** Purchase price for one displayed unit, after discount. */
   priceAfterDiscount?: number;
   /** OCR-provided line total, retained as a reference only. */
   lineTotal?: number;
   /** Merchant-entered selling price for the same displayed unit. */
   sellingPrice?: number;
+  /** Basis for selling price: 'carton' or 'piece'. */
+  sellingPriceBasis?: string;
+  /** Tax amount for this line item. */
+  taxAmount?: number;
   ocrLine?: string;
   confidence?: number;
 }

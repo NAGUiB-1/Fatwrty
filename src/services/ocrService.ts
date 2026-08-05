@@ -11,9 +11,12 @@ interface RemoteOcrItem {
   piecesPerCarton?: unknown;
   priceBeforeDiscount?: unknown;
   discountAmount?: unknown;
+  discountPerUnit?: unknown;
   priceAfterDiscount?: unknown;
-  lineTotal?: unknown;
   sellingPrice?: unknown;
+  sellingPriceBasis?: unknown;
+  taxAmount?: unknown;
+  lineTotal?: unknown;
   confidence?: unknown;
 }
 
@@ -71,9 +74,12 @@ function normalizeRemoteItem(item: RemoteOcrItem): InvoiceItem | undefined {
     piecesPerCarton: toNumberValue(item.piecesPerCarton),
     priceBeforeDiscount: toNumberValue(item.priceBeforeDiscount),
     discountAmount: toNumberValue(item.discountAmount),
+    discountPerUnit: toNumberValue(item.discountPerUnit),
     priceAfterDiscount: toNumberValue(item.priceAfterDiscount),
     lineTotal: toNumberValue(item.lineTotal),
     sellingPrice: toNumberValue(item.sellingPrice),
+    sellingPriceBasis: toStringValue(item.sellingPriceBasis),
+    taxAmount: toNumberValue(item.taxAmount),
     confidence: toNumberValue(item.confidence)
   };
 }
