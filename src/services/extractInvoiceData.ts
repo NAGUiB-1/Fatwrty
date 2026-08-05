@@ -189,6 +189,95 @@ function inferItem(line: string): InvoiceItem | undefined {
   };
 }
 
+function inferSplitItem(nameLine: string, valueLine: string): InvoiceItem | undefined {
+  if (
+    isSummaryLine(nameLine) || isHeaderLine(nameLine) || isMetadataLine(nameLine) ||
+    isSummaryLine(valueLine) || isHeaderLine(valueLine) || isMetadataLine(valueLine)
+  ) {
+    return undefined;
+  }
+
+  const nameUnit = detectUnit(nameLine);
+  const valueUnit = detectUnit(valueLine);
+  const unitDetails = nameUnit.unit !== 'unknown' ? nameUnit : valueUnit;
+
+  const name = extractName(nameLine);
+  if (name.length < 2 || !/[A-Za-z\u0600-\u06FF]/.test(name)) return undefined;
+
+  let numbers = numberMatches(valueLine);
+  if (numbers.length < 2) return undefined;
+
+  // A "24 PCS" declaration belongs to the carton definition, not the price column.
+  if (unitDetails.pieceNumberStart !== undefined) {
+    const valUnit = detectUnit(valueLine);
+    if (valUnit.pieceNumberStart !== undefined) {
+      numbers = numbers.filter((number) => number.start !== valUnit.pieceNumberStart);
+    }
+  }
+
+  // Ignore clearly labelled item codes when estimating a price column.
+  const skuMatch = /(?:sku|code|item\s*(?:no|number)?|كود(?:\s*الصنف)?|رقم\s*الصنف)\s*[:#-]?\s*([a-z0-9-]{3,})/i.exec(valueLine);
+  if (skuMatch?.index !== undefined) {
+    const codeStart = skuMatch.index + skuMatch[0].lastIndexOf(skuMatch[1]);
+    numbers = numbers.filter((number) => number.start !== codeStart);
+  }
+
+  if (numbers.length < 2) return undefined;
+
+  let quantity: number | undefined;
+  // Quantity normally appears before three or more financial columns. Avoid treating
+  // a low product price as a quantity unless the row contains a unit signal.
+  if (
+    numbers.length >= 4 &&
+    isIntegerLike(numbers[0].value) &&
+    numbers[0].value > 0 &&
+    (unitDetails.unit !== 'unknown' || numbers[0].value <= 100)
+  ) {
+    quantity = numbers.shift()?.value;
+  }
+
+  if (numbers.length < 2) return undefined;
+
+  const values = numbers.map((number) => number.value);
+  let priceBeforeDiscount: number | undefined;
+  let priceAfterDiscount: number | undefined;
+  let discountAmount: number | undefined;
+  let lineTotal: number | undefined;
+
+  if (values.length >= 4) {
+    priceBeforeDiscount = values[values.length - 4];
+    discountAmount = values[values.length - 3];
+    priceAfterDiscount = values[values.length - 2];
+    lineTotal = values[values.length - 1];
+  } else if (values.length === 3) {
+    priceBeforeDiscount = values[0];
+    priceAfterDiscount = values[1];
+    lineTotal = values[2];
+  } else {
+    priceBeforeDiscount = values[0];
+    priceAfterDiscount = values[1];
+  }
+
+  // A percentage token in the inferred discount slot is not an invoice currency value.
+  if (discountAmount !== undefined && (/%|٪/.test(valueLine) || /%|٪/.test(nameLine))) {
+    discountAmount = calculateDiscount(priceBeforeDiscount, priceAfterDiscount);
+  }
+
+  return {
+    id: createId('ocr-item'),
+    name,
+    sku: extractSku(nameLine) || extractSku(valueLine),
+    quantity,
+    unit: unitDetails.unit,
+    piecesPerCarton: unitDetails.piecesPerCarton,
+    priceBeforeDiscount,
+    discountAmount: calculateDiscount(priceBeforeDiscount, priceAfterDiscount, discountAmount),
+    priceAfterDiscount,
+    lineTotal,
+    ocrLine: `${nameLine} \n ${valueLine}`
+  };
+}
+
 function extractInvoiceNumber(text: string): string | undefined {
   const match = /(?:رقم\s*(?:الفاتورة)?|فاتورة\s*رقم|invoice\s*(?:no\.?|number)?|inv\.?\s*(?:no\.)?)\s*[:#\-]?\s*([a-z0-9][a-z0-9\-/]+)/i.exec(text);
   return match?.[1];
@@ -291,7 +380,33 @@ export function extractInvoiceData(text: string): Pick<OcrResult, 'invoiceNumber
     .map((line) => line.replace(/\s{2,}/g, ' ').trim())
     .filter(Boolean);
 
-  const items = lines.map(inferItem).filter((item): item is InvoiceItem => Boolean(item));
+  const items: InvoiceItem[] = [];
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    const item = inferItem(line);
+    if (item) {
+      items.push(item);
+      continue;
+    }
+
+    if (i + 1 < lines.length) {
+      const nextLine = lines[i + 1];
+      if (
+        !isSummaryLine(line) && !isHeaderLine(line) && !isMetadataLine(line) &&
+        !isSummaryLine(nextLine) && !isHeaderLine(nextLine) && !isMetadataLine(nextLine)
+      ) {
+        let combinedItem = inferSplitItem(line, nextLine);
+        if (!combinedItem) {
+          combinedItem = inferSplitItem(nextLine, line);
+        }
+        if (combinedItem) {
+          items.push(combinedItem);
+          i++; // Skip the next line as it is now processed as part of this item
+          continue;
+        }
+      }
+    }
+  }
   const warnings: string[] = [];
 
   if (items.length === 0) {
