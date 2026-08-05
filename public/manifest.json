@@ -1,0 +1,29 @@
+{
+  "id": "/",
+  "name": "فاتورتي | Fatoraty",
+  "short_name": "فاتورتي",
+  "description": "حلّل صورة فاتورتك، راجع الأصناف، واحسب التكلفة والربح بوضوح.",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "theme_color": "#10261E",
+  "background_color": "#EEE1C9",
+  "categories": ["business", "finance", "productivity"],
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
