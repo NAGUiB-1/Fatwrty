@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Fatoraty">
+  <rect width="512" height="512" rx="116" fill="#10261E"/>
+  <rect x="52" y="52" width="408" height="408" rx="88" fill="#EEE1C9"/>
+  <path d="M157 111h198c16 0 29 13 29 29v231l-22-16-22 16-22-16-22 16-22-16-22 16-22-16-22 16-22-16-22 16V140c0-16 13-29 29-29Z" fill="#FCFAF5" stroke="#10261E" stroke-width="16" stroke-linejoin="round"/>
+  <rect x="180" y="153" width="153" height="26" rx="13" fill="#A97A3C"/>
+  <rect x="180" y="207" width="91" height="16" rx="8" fill="#10261E"/>
+  <rect x="180" y="245" width="154" height="14" rx="7" fill="#658077"/>
+  <rect x="180" y="279" width="124" height="14" rx="7" fill="#658077"/>
+  <path d="M180 327h153" stroke="#10261E" stroke-width="13" stroke-linecap="round"/>
+  <circle cx="333" cy="216" r="17" fill="#10261E"/>
+</svg>
